@@ -32,11 +32,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
     background: rgba(12, 15, 22, 0.90); backdrop-filter: blur(8px);
     border-top: 1px solid rgba(255,255,255,0.18);
-    padding: 10px 18px; font-size: 14px;
+    padding: 5px 16px; font-size: 13px;
     display: flex; align-items: center; gap: 16px;
-    min-height: 108px;
+    min-height: 68px;
   }
-  .ticker-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ticker-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .ticker-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .team-badge {
     display: flex; align-items: baseline; gap: 8px; white-space: nowrap; flex-shrink: 0;
@@ -55,7 +55,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     display: inline-flex; align-items: center; gap: 18px; white-space: nowrap;
   }
   .marquee-track.scrolling {
-    animation: ticker-scroll 28s linear infinite;
+    animation: ticker-scroll 45s linear infinite;
   }
   .marquee-wrap:hover .marquee-track.scrolling { animation-play-state: paused; }
   @keyframes ticker-scroll {
@@ -73,7 +73,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   }
   .btn:hover { background: rgba(255,255,255,0.22); }
   .drawer {
-    position: fixed; left: 16px; right: 16px; bottom: 116px; z-index: 9998;
+    position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 9998;
     background: rgba(12, 15, 22, 0.94); backdrop-filter: blur(8px);
     border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
     padding: 12px 16px; display: none; gap: 24px; max-height: 55vh; overflow-y: auto;
@@ -121,7 +121,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const starters = team.lineup.filter(p => p.starter);
     const rows = starters.map(p => {
       const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
-      return `<tr><td class="slot">${p.slot}</td><td>${p.name}</td><td class="${cls}">${p.points.toFixed(2)}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
+      const pts = p.started ? p.points.toFixed(2) : '-';
+      return `<tr><td class="slot">${p.slot}</td><td>${p.name}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
     }).join('');
     return `<div class="drawer-col"><div class="section-title">${label} — ${team.score.toFixed(2)} (Proj ${team.projected.toFixed(2)})</div><table>${rows}</table></div>`;
   }
@@ -132,7 +133,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const starters = team.lineup.filter(p => p.starter);
     const chips = starters.map(p => {
       const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
-      return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}</span><span class="${cls}">${p.points.toFixed(2)}</span></span>`;
+      const pts = p.started ? p.points.toFixed(2) : '-';
+      return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}</span><span class="${cls}">${pts}</span></span>`;
     }).join('');
 
     track.classList.remove('scrolling');

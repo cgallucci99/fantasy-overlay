@@ -1,6 +1,7 @@
 # NFL Import
 import os
 import sys
+from datetime import datetime
 import dotenv
 from espn_api.football import League
 
@@ -88,6 +89,7 @@ def get_matchup_data() -> dict | None:
     )
 
     def _serialize_lineup(lineup):
+        now = datetime.now()
         return [
             {
                 "name": p.name,
@@ -95,6 +97,7 @@ def get_matchup_data() -> dict | None:
                 "points": p.points,
                 "projected": p.projected_points,
                 "starter": _is_starter(p),
+                "started": not (getattr(p, "game_date", None) and p.game_date > now and p.points == 0),
             }
             for p in _sort_lineup(lineup)
         ]
