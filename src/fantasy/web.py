@@ -75,6 +75,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     padding: 5px 12px; font-size: 12px; cursor: pointer; flex-shrink: 0;
   }
   .btn:hover { background: rgba(255,255,255,0.22); }
+  .ticker.minimized { display: none; }
+  .restore-btn {
+    position: fixed; right: 16px; bottom: 12px; z-index: 9999;
+    background: rgba(12, 15, 22, 0.88); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; cursor: pointer; display: none;
+  }
+  .restore-btn.visible { display: block; }
+  .btn-row { display: flex; gap: 6px; }
   .drawer {
     position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 9998;
     background: rgba(12, 15, 22, 0.94); backdrop-filter: blur(8px);
@@ -94,7 +103,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <body>
   <div class="video-wrap">__EMBED_HTML__</div>
   <div class="drawer" id="drawer"></div>
-  <div class="ticker">
+  <button class="restore-btn" id="restore-btn" onclick="toggleMinimize()">▲ Ticker</button>
+  <div class="ticker" id="ticker">
     <div class="ticker-rows">
       <div class="ticker-row">
         <div class="team-badge" id="my-badge">Loading...</div>
@@ -109,10 +119,23 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
     <div class="controls">
       <div id="match-meta"></div>
-      <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+      <div class="btn-row">
+        <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+        <button class="btn" onclick="toggleMinimize()">▼</button>
+      </div>
     </div>
   </div>
 <script>
+  function toggleMinimize() {
+    const ticker = document.getElementById('ticker');
+    const restore = document.getElementById('restore-btn');
+    const drawer = document.getElementById('drawer');
+    const isMin = ticker.classList.toggle('minimized');
+    restore.classList.toggle('visible', isMin);
+    if (isMin && drawer.classList.contains('open')) {
+      toggleDrawer();
+    }
+  }
   function toggleDrawer() {
     const el = document.getElementById('drawer');
     const btn = document.getElementById('toggle-btn');
