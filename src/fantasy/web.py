@@ -68,6 +68,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .slot { color: #9ca3af; font-size: 11px; font-weight: 600; }
   .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
   .over { color: #4ade80; }
+  .under { color: #f87171; }
+  .live { color: #60a5fa; }
   .inj { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 3px; margin-left: 3px; }
   .inj-q { background: rgba(250, 204, 21, 0.2); color: #facc15; }
   .inj-o { background: rgba(248, 113, 113, 0.22); color: #f87171; }
@@ -170,10 +172,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     return `<span class="${cls}">${label}</span>`;
   }
 
+  function scoreClass(p) {
+    if (!p.started) return 'pts';
+    if (!p.finished) return 'pts live';
+    return p.points >= p.projected ? 'pts over' : 'pts under';
+  }
+
   function renderTeamTable(team, label) {
     const starters = team.lineup.filter(p => p.starter);
     const rows = starters.map(p => {
-      const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
+      const cls = scoreClass(p);
       const pts = p.started ? p.points.toFixed(2) : '-';
       return `<tr><td class="slot">${p.slot}</td><td>${p.name}${injuryBadge(p.injury)}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
     }).join('');
@@ -185,7 +193,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const track = document.getElementById(trackId);
     const starters = team.lineup.filter(p => p.starter);
     const chips = starters.map(p => {
-      const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
+      const cls = scoreClass(p);
       const pts = p.started ? p.points.toFixed(2) : '-';
       return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}${injuryBadge(p.injury)}</span><span class="${cls}">${pts}</span></span>`;
     }).join('');
