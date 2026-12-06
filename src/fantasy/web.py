@@ -142,11 +142,20 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="match-meta"></div>
       <div class="btn-row">
         <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+        <button class="btn" id="fs-btn" onclick="toggleFullscreen()">⛶</button>
         <button class="btn" onclick="toggleMinimize()">▼</button>
       </div>
     </div>
   </div>
 <script>
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
   function toggleMinimize() {
     const ticker = document.getElementById('ticker');
     const restore = document.getElementById('restore-btn');
