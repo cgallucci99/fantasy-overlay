@@ -84,6 +84,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   }
   .restore-btn.visible { display: block; }
   .btn-row { display: flex; gap: 6px; }
+  .toasts {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .toast {
+    background: rgba(12, 15, 22, 0.92); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
+    padding: 10px 16px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    display: flex; align-items: center; gap: 10px;
+    animation: toast-in 0.25s ease-out;
+  }
+  .toast-pos { border-left: 4px solid #4ade80; }
+  .toast-neg { border-left: 4px solid #f87171; }
+  .toast-detail { font-size: 12px; color: #9ca3af; font-weight: 400; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
   .drawer {
     position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 9998;
     background: rgba(12, 15, 22, 0.94); backdrop-filter: blur(8px);
@@ -102,6 +118,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="video-wrap">__EMBED_HTML__</div>
+  <div class="toasts" id="toasts"></div>
   <div class="drawer" id="drawer"></div>
   <button class="restore-btn" id="restore-btn" onclick="toggleMinimize()">▲ Ticker</button>
   <div class="ticker" id="ticker">
@@ -179,6 +196,47 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
   }
 
+  let prevPlayers = null;
+
+  function formatStatName(key) {
+    return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim();
+  }
+
+  function showToast(name, delta, reason) {
+    const container = document.getElementById('toasts');
+    const el = document.createElement('div');
+    const isPos = delta > 0;
+    el.className = `toast ${isPos ? 'toast-pos' : 'toast-neg'}`;
+    const sign = isPos ? '+' : '';
+    const cls = isPos ? 'lead' : 'trail';
+    el.innerHTML = `<span>${name}</span><span class="${cls}">${sign}${delta.toFixed(2)}</span>${reason ? `<span class="toast-detail">${reason}</span>` : ''}`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 8000);
+  }
+
+  function checkScoreChanges(myLineup) {
+    const current = {};
+    for (const p of myLineup) {
+      current[p.name] = { points: p.points, breakdown: p.breakdown || {} };
+    }
+    if (prevPlayers) {
+      for (const p of myLineup) {
+        if (!p.starter) continue;
+        const prev = prevPlayers[p.name];
+        if (!prev) continue;
+        const delta = +(p.points - prev.points).toFixed(2);
+        if (delta === 0) continue;
+        const diffs = [];
+        for (const [k, v] of Object.entries(p.breakdown || {})) {
+          const d = +(v - (prev.breakdown[k] || 0)).toFixed(2);
+          if (d !== 0) diffs.push(`${formatStatName(k)} ${d > 0 ? '+' : ''}${d}`);
+        }
+        showToast(p.name, delta, diffs.join(', '));
+      }
+    }
+    prevPlayers = current;
+  }
+
   async function refresh() {
     try {
       const res = await fetch('/api/matchup');
@@ -205,6 +263,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       renderPlayerStrip('my-wrap', 'my-players', d.my_team);
       renderPlayerStrip('opp-wrap', 'opp-players', d.opp_team);
+      checkScoreChanges(d.my_team.lineup);
 
       document.getElementById('drawer').innerHTML =
         renderTeamTable(d.my_team, d.my_team.name) +
