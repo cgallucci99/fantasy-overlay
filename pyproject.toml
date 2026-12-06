@@ -1,0 +1,20 @@
+[project]
+name = "fantasy"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Camden Gallucci", email = "cgallucci99@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "dotenv>=0.9.9",
+    "espn-api>=1.0.1",
+]
+
+[project.scripts]
+fantasy = "fantasy:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
