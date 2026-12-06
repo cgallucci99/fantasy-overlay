@@ -30,38 +30,51 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .video-wrap > div { width: 100% !important; height: 100% !important; padding-top: 0 !important; }
   .ticker {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
-    background: rgba(12, 15, 22, 0.88); backdrop-filter: blur(8px);
+    background: rgba(12, 15, 22, 0.90); backdrop-filter: blur(8px);
     border-top: 1px solid rgba(255,255,255,0.18);
-    padding: 8px 16px; font-size: 13px;
+    padding: 10px 18px; font-size: 14px;
     display: flex; align-items: center; gap: 16px;
+    min-height: 108px;
   }
-  .scoreboard { display: flex; align-items: center; gap: 10px; white-space: nowrap; flex-shrink: 0; }
+  .ticker-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ticker-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .team-badge {
+    display: flex; align-items: baseline; gap: 8px; white-space: nowrap; flex-shrink: 0;
+    min-width: 240px;
+  }
   .week-badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; background: rgba(255,255,255,0.08); padding: 3px 7px; border-radius: 4px; }
-  .team-name { font-weight: 700; }
-  .score { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .vs { color: #6b7280; font-size: 12px; }
-  .status { font-size: 12px; font-weight: 700; }
+  .team-name { font-weight: 700; font-size: 14px; }
+  .score { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .status { font-size: 13px; font-weight: 700; white-space: nowrap; }
   .lead { color: #4ade80; }
   .trail { color: #f87171; }
   .tied { color: #facc15; }
   .divider { width: 1px; height: 22px; background: rgba(255,255,255,0.16); flex-shrink: 0; }
-  .players {
-    display: flex; align-items: center; gap: 14px; overflow-x: auto; flex: 1;
-    scrollbar-width: none; white-space: nowrap;
+  .marquee-wrap { flex: 1; min-width: 0; overflow: hidden; position: relative; }
+  .marquee-track {
+    display: inline-flex; align-items: center; gap: 18px; white-space: nowrap;
   }
-  .players::-webkit-scrollbar { display: none; }
-  .player-chip { display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; }
+  .marquee-track.scrolling {
+    animation: ticker-scroll 28s linear infinite;
+  }
+  .marquee-wrap:hover .marquee-track.scrolling { animation-play-state: paused; }
+  @keyframes ticker-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .player-chip { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; }
   .slot { color: #9ca3af; font-size: 11px; font-weight: 600; }
   .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
   .over { color: #4ade80; }
+  .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
   .btn {
     background: rgba(255,255,255,0.12); color: #fff; border: 0; border-radius: 5px;
-    padding: 4px 10px; font-size: 11px; cursor: pointer; flex-shrink: 0;
+    padding: 5px 12px; font-size: 12px; cursor: pointer; flex-shrink: 0;
   }
   .btn:hover { background: rgba(255,255,255,0.22); }
   .drawer {
-    position: fixed; left: 16px; right: 16px; bottom: 52px; z-index: 9998;
-    background: rgba(12, 15, 22, 0.92); backdrop-filter: blur(8px);
+    position: fixed; left: 16px; right: 16px; bottom: 116px; z-index: 9998;
+    background: rgba(12, 15, 22, 0.94); backdrop-filter: blur(8px);
     border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
     padding: 12px 16px; display: none; gap: 24px; max-height: 55vh; overflow-y: auto;
   }
@@ -79,10 +92,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="video-wrap">__EMBED_HTML__</div>
   <div class="drawer" id="drawer"></div>
   <div class="ticker">
-    <div class="scoreboard" id="scoreboard">Loading matchup...</div>
-    <div class="divider"></div>
-    <div class="players" id="players"></div>
-    <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+    <div class="ticker-rows">
+      <div class="ticker-row">
+        <div class="team-badge" id="my-badge">Loading...</div>
+        <div class="divider"></div>
+        <div class="marquee-wrap" id="my-wrap"><div class="marquee-track" id="my-players"></div></div>
+      </div>
+      <div class="ticker-row">
+        <div class="team-badge" id="opp-badge"></div>
+        <div class="divider"></div>
+        <div class="marquee-wrap" id="opp-wrap"><div class="marquee-track" id="opp-players"></div></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div id="match-meta"></div>
+      <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+    </div>
   </div>
 <script>
   function toggleDrawer() {
@@ -101,6 +126,23 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     return `<div class="drawer-col"><div class="section-title">${label} — ${team.score.toFixed(2)} (Proj ${team.projected.toFixed(2)})</div><table>${rows}</table></div>`;
   }
 
+  function renderPlayerStrip(wrapId, trackId, team) {
+    const wrap = document.getElementById(wrapId);
+    const track = document.getElementById(trackId);
+    const starters = team.lineup.filter(p => p.starter);
+    const chips = starters.map(p => {
+      const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
+      return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}</span><span class="${cls}">${p.points.toFixed(2)}</span></span>`;
+    }).join('');
+
+    track.classList.remove('scrolling');
+    track.innerHTML = chips;
+    if (track.scrollWidth > wrap.clientWidth) {
+      track.innerHTML = chips + '<span class="slot">·</span>' + chips;
+      track.classList.add('scrolling');
+    }
+  }
+
   async function refresh() {
     try {
       const res = await fetch('/api/matchup');
@@ -113,21 +155,20 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           ? `<span class="status trail">-${Math.abs(diff).toFixed(2)}</span>`
           : `<span class="status tied">TIED</span>`;
 
-      document.getElementById('scoreboard').innerHTML = `
-        <span class="week-badge">WK ${d.week}</span>
+      document.getElementById('my-badge').innerHTML = `
         <span class="team-name">${d.my_team.name}</span>
         <span class="score">${d.my_team.score.toFixed(2)}</span>
-        <span class="vs">vs</span>
-        <span class="score">${d.opp_team.score.toFixed(2)}</span>
+      `;
+      document.getElementById('opp-badge').innerHTML = `
         <span class="team-name">${d.opp_team.name}</span>
-        ${statusHtml}
+        <span class="score">${d.opp_team.score.toFixed(2)}</span>
+      `;
+      document.getElementById('match-meta').innerHTML = `
+        <span class="week-badge">WK ${d.week}</span> ${statusHtml}
       `;
 
-      const starters = d.my_team.lineup.filter(p => p.starter);
-      document.getElementById('players').innerHTML = starters.map(p => {
-        const cls = p.points >= p.projected && p.points > 0 ? 'pts over' : 'pts';
-        return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}</span><span class="${cls}">${p.points.toFixed(2)}</span></span>`;
-      }).join('');
+      renderPlayerStrip('my-wrap', 'my-players', d.my_team);
+      renderPlayerStrip('opp-wrap', 'opp-players', d.opp_team);
 
       document.getElementById('drawer').innerHTML =
         renderTeamTable(d.my_team, d.my_team.name) +
