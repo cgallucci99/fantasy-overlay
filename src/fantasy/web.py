@@ -1,7 +1,9 @@
+import html
 import json
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from fantasy import get_matchup_data
 
@@ -294,12 +296,24 @@ class OverlayHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/" or self.path.startswith("/?"):
-            html = HTML_TEMPLATE.replace("__EMBED_HTML__", _load_embed_html()).encode("utf-8")
+            parsed = urlparse(self.path)
+            url_param = parse_qs(parsed.query).get("url", [None])[0]
+            if url_param and url_param.startswith(("http://", "https://")):
+                safe_url = html.escape(url_param, quote=True)
+                embed = (
+                    f'<iframe src="{safe_url}" title="Stream" '
+                    'allow="autoplay; fullscreen; encrypted-media; picture-in-picture" '
+                    'allowfullscreen referrerpolicy="origin" scrolling="no" '
+                    'style="position:fixed;inset:0;width:100vw;height:100vh;border:0;"></iframe>'
+                )
+            else:
+                embed = _load_embed_html()
+            page = HTML_TEMPLATE.replace("__EMBED_HTML__", embed).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
+            self.send_header("Content-Length", str(len(page)))
             self.end_headers()
-            self.wfile.write(html)
+            self.wfile.write(page)
             return
 
         self.send_error(404)
