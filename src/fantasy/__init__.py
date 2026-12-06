@@ -98,6 +98,7 @@ def get_matchup_data() -> dict | None:
                 "projected": p.projected_points,
                 "starter": _is_starter(p),
                 "started": not (getattr(p, "game_date", None) and p.game_date > now and p.points == 0),
+                "injury": getattr(p, "injuryStatus", None),
             }
             for p in _sort_lineup(lineup)
         ]
