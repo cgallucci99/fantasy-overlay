@@ -219,7 +219,7 @@ def run_server(port: int = 8000) -> None:
     ip = _get_local_ip()
     print(f"Fantasy overlay running!")
     print(f"  Local:  http://localhost:{port}")
-    print(f"  Xbox:   http://{ip}:{port}")
+    print(f"  Other device on network:   http://{ip}:{port}")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()
