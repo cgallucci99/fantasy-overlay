@@ -10,5 +10,6 @@
 - [x] add 30s delay on popups to account for broadcast delays
 - [x] make it more configurable, i.e. make the team parameterized
 - [x] put js, html, and css into separate file(s)
-- [ ] can a proxy-like setup (similar to ../kindle/sites-enabled-default.conf) fix iframe sandbox error on xbox?
+- [x] can a proxy-like setup (similar to ../kindle/sites-enabled-default.conf) fix iframe sandbox error on xbox?
+      - seems like no `:(`
 - [ ] add team icons next to player names
