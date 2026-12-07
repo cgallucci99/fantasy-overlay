@@ -223,33 +223,34 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
   }
 
-  let prevPlayers = null;
+  let prevPlayers = {};
 
   function formatStatName(key) {
     return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim();
   }
 
-  function showToast(name, delta, reason) {
+  function showToast(name, delta, reason, isOpponent = false) {
     const container = document.getElementById('toasts');
     const el = document.createElement('div');
-    const isPos = delta > 0;
-    el.className = `toast ${isPos ? 'toast-pos' : 'toast-neg'}`;
-    const sign = isPos ? '+' : '';
-    const cls = isPos ? 'lead' : 'trail';
+    const isGood = isOpponent ? delta < 0 : delta > 0;
+    el.className = `toast ${isGood ? 'toast-pos' : 'toast-neg'}`;
+    const sign = delta > 0 ? '+' : '';
+    const cls = isGood ? 'lead' : 'trail';
     el.innerHTML = `<span>${name}</span><span class="${cls}">${sign}${delta.toFixed(2)}</span>${reason ? `<span class="toast-detail">${reason}</span>` : ''}`;
     container.appendChild(el);
     setTimeout(() => el.remove(), 8000);
   }
 
-  function checkScoreChanges(myLineup) {
+  function checkScoreChanges(teamKey, lineup, isOpponent = false) {
     const current = {};
-    for (const p of myLineup) {
+    for (const p of lineup) {
       current[p.name] = { points: p.points, breakdown: p.breakdown || {} };
     }
-    if (prevPlayers) {
-      for (const p of myLineup) {
+    const prevTeam = prevPlayers[teamKey];
+    if (prevTeam) {
+      for (const p of lineup) {
         if (!p.starter) continue;
-        const prev = prevPlayers[p.name];
+        const prev = prevTeam[p.name];
         if (!prev) continue;
         const delta = +(p.points - prev.points).toFixed(2);
         if (delta === 0) continue;
@@ -258,10 +259,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           const d = +(v - (prev.breakdown[k] || 0)).toFixed(2);
           if (d !== 0) diffs.push(`${formatStatName(k)} ${d > 0 ? '+' : ''}${d}`);
         }
-        showToast(shortName(p), delta, diffs.join(', '));
+        showToast(shortName(p), delta, diffs.join(', '), isOpponent);
       }
     }
-    prevPlayers = current;
+    prevPlayers[teamKey] = current;
   }
 
   function playerCounts(team) {
@@ -303,7 +304,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       renderPlayerStrip('my-wrap', 'my-players', d.my_team);
       renderPlayerStrip('opp-wrap', 'opp-players', d.opp_team);
-      checkScoreChanges(d.my_team.lineup);
+      checkScoreChanges('my', d.my_team.lineup, false);
+      checkScoreChanges('opp', d.opp_team.lineup, true);
 
       document.getElementById('drawer').innerHTML =
         renderTeamTable(d.my_team, d.my_team.name) +
