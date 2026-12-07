@@ -229,10 +229,40 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim();
   }
 
+  let audioCtx = null;
+
+  function playPopupSound(isGood) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+      const notes = isGood ? [523.25, 659.25, 783.99] : [329.63, 261.63];
+      const step = isGood ? 0.08 : 0.14;
+      const now = audioCtx.currentTime;
+
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isGood ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * step);
+        gain.gain.setValueAtTime(0.001, now + i * step);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + i * step + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * step + step + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * step);
+        osc.stop(now + i * step + step + 0.14);
+      });
+    } catch (_) {}
+  }
+
   function showToast(name, delta, reason, isOpponent = false) {
     const container = document.getElementById('toasts');
     const el = document.createElement('div');
     const isGood = isOpponent ? delta < 0 : delta > 0;
+    playPopupSound(isGood);
     el.className = `toast ${isGood ? 'toast-pos' : 'toast-neg'}`;
     const sign = delta > 0 ? '+' : '';
     const cls = isGood ? 'lead' : 'trail';
