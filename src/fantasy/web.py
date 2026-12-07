@@ -188,12 +188,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     return p.points >= p.projected ? 'pts over' : 'pts under';
   }
 
+  function shortName(p) {
+    if (p.slot === 'D/ST' || p.name.includes('D/ST')) return p.name;
+    const parts = p.name.trim().split(/\\s+/);
+    if (parts.length < 2) return p.name;
+    return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+  }
+
   function renderTeamTable(team, label) {
     const starters = team.lineup.filter(p => p.starter);
     const rows = starters.map(p => {
       const cls = scoreClass(p);
       const pts = p.started ? p.points.toFixed(2) : '-';
-      return `<tr><td class="slot">${p.slot}</td><td>${p.name}${injuryBadge(p.injury)}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
+      return `<tr><td class="slot">${p.slot}</td><td>${shortName(p)}${injuryBadge(p.injury)}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
     }).join('');
     return `<div class="drawer-col"><div class="section-title">${label} — ${team.score.toFixed(2)} (Proj ${team.projected.toFixed(2)})</div><table>${rows}</table></div>`;
   }
@@ -205,7 +212,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const chips = starters.map(p => {
       const cls = scoreClass(p);
       const pts = p.started ? p.points.toFixed(2) : '-';
-      return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${p.name}${injuryBadge(p.injury)}</span><span class="${cls}">${pts}</span></span>`;
+      return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${shortName(p)}${injuryBadge(p.injury)}</span><span class="${cls}">${pts}</span></span>`;
     }).join('');
 
     track.classList.remove('scrolling');
@@ -251,7 +258,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           const d = +(v - (prev.breakdown[k] || 0)).toFixed(2);
           if (d !== 0) diffs.push(`${formatStatName(k)} ${d > 0 ? '+' : ''}${d}`);
         }
-        showToast(p.name, delta, diffs.join(', '));
+        showToast(shortName(p), delta, diffs.join(', '));
       }
     }
     prevPlayers = current;
