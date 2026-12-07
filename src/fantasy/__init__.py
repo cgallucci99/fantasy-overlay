@@ -104,6 +104,7 @@ def get_matchup_data(
                 "started": not (getattr(p, "game_date", None) and p.game_date > now and p.points == 0),
                 "finished": getattr(p, "game_played", 0) == 100,
                 "injury": getattr(p, "injuryStatus", None),
+                "pro_team": getattr(p, "proTeam", None),
                 "breakdown": getattr(p, "points_breakdown", {}) or {},
             }
             for p in _sort_lineup(lineup)

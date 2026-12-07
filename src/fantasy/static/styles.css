@@ -38,6 +38,7 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
   100% { transform: translateX(-50%); }
 }
 .player-chip { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; }
+.team-icon { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; object-fit: contain; }
 .slot { color: #9ca3af; font-size: 11px; font-weight: 600; }
 .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
 .over { color: #4ade80; }

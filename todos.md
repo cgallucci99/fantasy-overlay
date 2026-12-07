@@ -12,4 +12,4 @@
 - [x] put js, html, and css into separate file(s)
 - [x] can a proxy-like setup (similar to ../kindle/sites-enabled-default.conf) fix iframe sandbox error on xbox?
       - seems like no `:(`
-- [ ] add team icons next to player names
+- [x] add team icons next to player names

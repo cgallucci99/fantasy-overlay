@@ -24,6 +24,12 @@ function toggleDrawer() {
   btn.textContent = el.classList.contains('open') ? 'Close' : 'Lineups';
 }
 
+function teamIcon(proTeam) {
+  if (!proTeam || proTeam === 'None') return '';
+  const slug = encodeURIComponent(proTeam.toLowerCase());
+  return `<img class="team-icon" src="https://a.espncdn.com/i/teamlogos/nfl/500/${slug}.png" alt="${proTeam}" onerror="this.style.display='none'">`;
+}
+
 function injuryBadge(status) {
   if (!status || status === 'ACTIVE' || status === 'NORMAL') return '';
   const map = { QUESTIONABLE: 'Q', DOUBTFUL: 'D', OUT: 'O', INJURY_RESERVE: 'IR', IR: 'IR', SUSPENSION: 'SUSP' };
@@ -50,7 +56,7 @@ function renderTeamTable(team, label) {
   const rows = starters.map(p => {
     const cls = scoreClass(p);
     const pts = p.started ? p.points.toFixed(2) : '-';
-    return `<tr><td class="slot">${p.slot}</td><td>${shortName(p)}${injuryBadge(p.injury)}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
+    return `<tr><td class="slot">${p.slot}</td><td>${teamIcon(p.pro_team)}${shortName(p)}${injuryBadge(p.injury)}</td><td class="${cls}">${pts}</td><td class="proj">${p.projected.toFixed(2)}</td></tr>`;
   }).join('');
   return `<div class="drawer-col"><div class="section-title">${label} — ${team.score.toFixed(2)} (Proj ${team.projected.toFixed(2)})</div><table>${rows}</table></div>`;
 }
@@ -62,7 +68,7 @@ function renderPlayerStrip(wrapId, trackId, team) {
   const chips = starters.map(p => {
     const cls = scoreClass(p);
     const pts = p.started ? p.points.toFixed(2) : '-';
-    return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${shortName(p)}${injuryBadge(p.injury)}</span><span class="${cls}">${pts}</span></span>`;
+    return `<span class="player-chip"><span class="slot">${p.slot}</span><span>${teamIcon(p.pro_team)}${shortName(p)}${injuryBadge(p.injury)}</span><span class="${cls}">${pts}</span></span>`;
   }).join('');
 
   track.classList.remove('scrolling');
