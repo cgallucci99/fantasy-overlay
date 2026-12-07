@@ -2,7 +2,7 @@
 
 ## web
 
-- [ ] Add counts for players currently in play, done, and yet to play next to the overall team scores
+- [x] Add counts for players currently in play, done, and yet to play next to the overall team scores
 - [ ] shorten first names, i.e. "J. Gibbs" (don't change D/ST)
 - [ ] add popups on opponent score change also (with reversed colors: green for negative opponent plays, red for positive)
 - [ ] add sounds on score popups: happy sound for green plays, sad sound for negative plays

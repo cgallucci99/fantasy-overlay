@@ -47,6 +47,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .week-badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; background: rgba(255,255,255,0.08); padding: 3px 7px; border-radius: 4px; }
   .team-name { font-weight: 700; font-size: 14px; }
   .score { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .player-counts { font-size: 11px; font-weight: 600; color: #9ca3af; font-variant-numeric: tabular-nums; display: inline-flex; gap: 5px; }
   .status { font-size: 13px; font-weight: 700; white-space: nowrap; }
   .lead { color: #4ade80; }
   .trail { color: #f87171; }
@@ -256,6 +257,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     prevPlayers = current;
   }
 
+  function playerCounts(team) {
+    const starters = team.lineup.filter(p => p.starter);
+    let live = 0, done = 0, ytp = 0;
+    for (const p of starters) {
+      if (!p.started) ytp++;
+      else if (!p.finished) live++;
+      else done++;
+    }
+    return `<span class="player-counts" title="In play / Done / Yet to play"><span class="live">${live}▶</span><span>${done}✓</span><span>${ytp}◷</span></span>`;
+  }
+
+  function renderTeamBadge(team) {
+    return `
+      <span class="team-name">${team.name}</span>
+      <span class="score">${team.score.toFixed(2)}</span>
+      ${playerCounts(team)}
+    `;
+  }
+
   async function refresh() {
     try {
       const res = await fetch('/api/matchup');
@@ -268,14 +288,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           ? `<span class="status trail">-${Math.abs(diff).toFixed(2)}</span>`
           : `<span class="status tied">TIED</span>`;
 
-      document.getElementById('my-badge').innerHTML = `
-        <span class="team-name">${d.my_team.name}</span>
-        <span class="score">${d.my_team.score.toFixed(2)}</span>
-      `;
-      document.getElementById('opp-badge').innerHTML = `
-        <span class="team-name">${d.opp_team.name}</span>
-        <span class="score">${d.opp_team.score.toFixed(2)}</span>
-      `;
+      document.getElementById('my-badge').innerHTML = renderTeamBadge(d.my_team);
+      document.getElementById('opp-badge').innerHTML = renderTeamBadge(d.opp_team);
       document.getElementById('match-meta').innerHTML = `
         <span class="week-badge">WK ${d.week}</span> ${statusHtml}
       `;
