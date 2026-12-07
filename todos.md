@@ -6,7 +6,7 @@
 - [x] shorten first names, i.e. "J. Gibbs" (don't change D/ST)
 - [x] add popups on opponent score change also (with reversed colors: green for negative opponent plays, red for positive)
 - [x] add sounds on score popups: happy sound for green plays, sad sound for negative plays
-- [ ] add URL param for testing popups
+- [x] add URL param for testing popups
 - [ ] add 30s delay on popups to account for broadcast delays
 - [ ] make it more configurable, i.e. make the team parameterized
 - [ ] can a proxy-like setup (similar to ../kindle/sites-enabled-default.conf) fix iframe sandbox error on xbox?

@@ -231,27 +231,37 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   let audioCtx = null;
 
+  function ensureAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  ['pointerdown', 'keydown'].forEach(evt => {
+    window.addEventListener(evt, () => ensureAudioCtx(), { passive: true });
+  });
+
   function playPopupSound(isGood) {
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const ctx = ensureAudioCtx();
+      if (!ctx || ctx.state !== 'running') return;
 
       const notes = isGood ? [523.25, 659.25, 783.99] : [329.63, 261.63];
       const step = isGood ? 0.08 : 0.14;
-      const now = audioCtx.currentTime;
+      const now = ctx.currentTime;
 
       notes.forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = isGood ? 'sine' : 'triangle';
         osc.frequency.setValueAtTime(freq, now + i * step);
         gain.gain.setValueAtTime(0.001, now + i * step);
         gain.gain.exponentialRampToValueAtTime(0.14, now + i * step + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + i * step + step + 0.12);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start(now + i * step);
         osc.stop(now + i * step + step + 0.14);
       });
@@ -347,6 +357,37 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   refresh();
   setInterval(refresh, 30000);
+
+  (function maybeRunPopupTest() {
+    const param = new URLSearchParams(window.location.search).get('testPopups');
+    if (param === null || param === '0' || param === 'false') return;
+    const samples = [
+      ['J. Gibbs', 6.40, 'Rushing Yards +4, Rushing Touchdowns +6', false],
+      ['J. Allen', -2.00, 'Interceptions -2', false],
+      ['T. Hill', 7.20, 'Receiving Yards +12, Receiving Touchdowns +6', true],
+      ['B. Purdy', -2.00, 'Fumbles Lost -2', true],
+    ];
+    const run = () => {
+      samples.forEach(([name, delta, reason, isOpponent], i) => {
+        setTimeout(() => showToast(name, delta, reason, isOpponent), i * 1200);
+      });
+    };
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === 'running') {
+      run();
+    } else {
+      const btn = document.createElement('button');
+      btn.textContent = '🔊 Click to run test popups with sound';
+      btn.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid #444;background:#1e293b;color:#fff;cursor:pointer;font:13px/1.2 system-ui,sans-serif;';
+      btn.onclick = async () => {
+        const c = ensureAudioCtx();
+        if (c && c.state === 'suspended') await c.resume().catch(() => {});
+        btn.remove();
+        run();
+      };
+      document.body.appendChild(btn);
+    }
+  })();
 </script>
 </body>
 </html>
