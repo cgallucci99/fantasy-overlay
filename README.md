@@ -39,4 +39,5 @@ uv run fantasy --web
   - **Light red:** Finished, below pre-game projection
   - **`-`:** Game hasn't started yet
 - **Controls:** **Lineups** (expand full starter tables), **⛶** (fullscreen), **▼ / ▲ Ticker** (minimize/restore).
+- **Stream picker preview:** Add `?testStreams=1` to display the picker with demo choices.
 - **Live updates:** Polls `/api/matchup` every 30 seconds and shows toast notifications when your starters gain or lose points.

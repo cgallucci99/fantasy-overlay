@@ -75,7 +75,22 @@ function renderStreamPicker(data) {
 }
 
 async function selectLiveStream() {
-  if (new URLSearchParams(window.location.search).has('url')) return;
+  const params = new URLSearchParams(window.location.search);
+  const testStreams = params.get('testStreams');
+  if (testStreams !== null && testStreams !== '0' && testStreams !== 'false') {
+    const iframe = document.querySelector('.video-wrap iframe');
+    const demoUrl = iframe ? iframe.src : 'https://embedse.com/m/RxSyJYBU';
+    renderStreamPicker({
+      selected: { url: demoUrl, title: 'Demo: NFL Redzone' },
+      matches: [
+        { title: 'Demo: NFL Redzone', available_streams: [{ name: 'Demo feed', url: demoUrl }] },
+        { title: 'Demo: Bills at Chiefs', available_streams: [{ name: 'Demo feed', url: demoUrl }] },
+        { title: 'Demo: 49ers at Rams', available_streams: [{ name: 'Demo feed', url: demoUrl }] },
+      ],
+    });
+    return;
+  }
+  if (params.has('url')) return;
   try {
     const response = await fetch('/api/streams');
     if (!response.ok) return;
