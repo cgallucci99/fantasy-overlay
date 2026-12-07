@@ -57,26 +57,30 @@ def _print_lineup_from_data(team: dict, is_my_team: bool) -> None:
             print(f"{DIM}{p['slot']:<8} {p['name'][:25]:<26} {p['points']:>7.2f} {p['projected']:>7.2f}{RESET}")
 
 
-def get_matchup_data() -> dict | None:
-    """Fetch the current week's matchup data for TEAM_ID from ESPN."""
+def get_matchup_data(
+    team_id: int | None = None,
+    league_id: int | None = None,
+    year: int | None = None,
+) -> dict | None:
+    """Fetch the current week's matchup data for team_id (defaulting to TEAM_ID env) from ESPN."""
     dotenv.load_dotenv()
 
     league = League(
-        league_id=int(os.environ["LEAGUE_ID"]),
-        year=int(os.environ["SEASON_ID"]),
+        league_id=league_id if league_id is not None else int(os.environ["LEAGUE_ID"]),
+        year=year if year is not None else int(os.environ["SEASON_ID"]),
         espn_s2=os.getenv("ESPN_S2"),
         swid=os.getenv("SWID"),
     )
-    team_id = int(os.environ["TEAM_ID"])
+    resolved_team_id = team_id if team_id is not None else int(os.environ["TEAM_ID"])
 
     matchup = next(
-        (b for b in league.box_scores() if b.home_team.team_id == team_id or b.away_team.team_id == team_id),
+        (b for b in league.box_scores() if b.home_team.team_id == resolved_team_id or b.away_team.team_id == resolved_team_id),
         None,
     )
     if not matchup:
         return None
 
-    is_home = matchup.home_team.team_id == team_id
+    is_home = matchup.home_team.team_id == resolved_team_id
     my_team, my_score, my_lineup = (
         (matchup.home_team, matchup.home_score, matchup.home_lineup)
         if is_home

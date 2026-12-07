@@ -8,7 +8,7 @@
 - [x] add sounds on score popups: happy sound for green plays, sad sound for negative plays
 - [x] add URL param for testing popups
 - [x] add 30s delay on popups to account for broadcast delays
-- [ ] make it more configurable, i.e. make the team parameterized
-- [ ] put js, html, and css into separate file(s)
+- [x] make it more configurable, i.e. make the team parameterized
+- [x] put js, html, and css into separate file(s)
 - [ ] can a proxy-like setup (similar to ../kindle/sites-enabled-default.conf) fix iframe sandbox error on xbox?
 - [ ] add team icons next to player names

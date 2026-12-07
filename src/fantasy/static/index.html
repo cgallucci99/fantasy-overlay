@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Overlay</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="video-wrap">__EMBED_HTML__</div>
+  <div class="toasts" id="toasts"></div>
+  <div class="drawer" id="drawer"></div>
+  <button class="restore-btn" id="restore-btn" onclick="toggleMinimize()">▲ Ticker</button>
+  <div class="ticker" id="ticker">
+    <div class="ticker-rows">
+      <div class="ticker-row">
+        <div class="team-badge" id="my-badge">Loading...</div>
+        <div class="divider"></div>
+        <div class="marquee-wrap" id="my-wrap"><div class="marquee-track" id="my-players"></div></div>
+      </div>
+      <div class="ticker-row">
+        <div class="team-badge" id="opp-badge"></div>
+        <div class="divider"></div>
+        <div class="marquee-wrap" id="opp-wrap"><div class="marquee-track" id="opp-players"></div></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div id="match-meta"></div>
+      <div class="btn-row">
+        <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+        <button class="btn" id="fs-btn" onclick="toggleFullscreen()">⛶</button>
+        <button class="btn" onclick="toggleMinimize()">▼</button>
+      </div>
+    </div>
+  </div>
+<script src="/static/app.js"></script>
+</body>
+</html>
