@@ -24,17 +24,64 @@ function toggleDrawer() {
   btn.textContent = el.classList.contains('open') ? 'Close' : 'Lineups';
 }
 
+function toggleStreamPicker() {
+  const picker = document.getElementById('stream-picker');
+  picker.hidden = !picker.hidden;
+}
+
+let streamChoices = [];
+
+function applyStreamChoice(choice) {
+  if (!choice || !choice.url || !choice.url.startsWith('https://')) return;
+  const iframe = document.querySelector('.video-wrap iframe');
+  if (!iframe) return;
+  iframe.src = choice.url;
+  iframe.title = choice.title || 'NFL Stream';
+}
+
+function renderStreamPicker(data) {
+  const select = document.getElementById('stream-select');
+  const button = document.getElementById('stream-picker-btn');
+  streamChoices = [];
+  select.replaceChildren();
+
+  for (const match of data.matches || []) {
+    const group = document.createElement('optgroup');
+    group.label = match.title || 'NFL Game';
+    for (const stream of match.available_streams || []) {
+      if (!stream.url || !stream.url.startsWith('https://')) continue;
+      const index = streamChoices.push({
+        url: stream.url,
+        title: match.title || 'NFL Stream',
+      }) - 1;
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = stream.name || 'Stream';
+      group.appendChild(option);
+    }
+    if (group.children.length) select.appendChild(group);
+  }
+
+  button.hidden = streamChoices.length < 2;
+  if (streamChoices.length < 2) return;
+
+  const selectedUrl = data.selected && data.selected.url;
+  const selectedIndex = streamChoices.findIndex(choice => choice.url === selectedUrl);
+  select.value = String(selectedIndex >= 0 ? selectedIndex : 0);
+  select.onchange = () => {
+    applyStreamChoice(streamChoices[Number(select.value)]);
+    document.getElementById('stream-picker').hidden = true;
+  };
+}
+
 async function selectLiveStream() {
   if (new URLSearchParams(window.location.search).has('url')) return;
   try {
-    const response = await fetch('/api/stream');
+    const response = await fetch('/api/streams');
     if (!response.ok) return;
-    const stream = await response.json();
-    if (!stream.url || !stream.url.startsWith('https://')) return;
-    const iframe = document.querySelector('.video-wrap iframe');
-    if (!iframe) return;
-    iframe.src = stream.url;
-    iframe.title = stream.title || 'NFL Stream';
+    const data = await response.json();
+    applyStreamChoice(data.selected);
+    renderStreamPicker(data);
   } catch (error) {
     console.warn('Could not load a live stream; keeping the default embed.', error);
   }

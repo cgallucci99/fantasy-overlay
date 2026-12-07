@@ -1,6 +1,9 @@
 import html
 import json
 import socket
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +16,9 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 EMBED_FALLBACK = '<iframe src="https://embedse.com/m/RxSyJYBU" title="NFL Redzone" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin" scrolling="no" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;"></iframe>'
 EMBEDSE_MATCHES_API = "https://api.embedse.com/v1/matches?status=live&sport=american-football&embeddable=1"
+EMBEDSE_API_BASE = "https://api.embedse.com/v1"
+_streams_cache: tuple[float, dict] | None = None
+_streams_cache_lock = threading.Lock()
 
 STATIC_FILES = {
     "/static/styles.css": ("styles.css", "text/css; charset=utf-8"),
@@ -37,50 +43,96 @@ def _parse_optional_int(params: dict[str, list[str]], *keys: str) -> int | None:
     return None
 
 
-def _get_live_stream() -> dict[str, str] | None:
-    """Prefer live Redzone; otherwise choose the NFL game with the most online streams."""
-    request = Request(EMBEDSE_MATCHES_API, headers={"Accept": "application/json"})
+def _fetch_embedse_json(url: str) -> dict | None:
+    request = Request(url, headers={"Accept": "application/json"})
     try:
         with urlopen(request, timeout=5) as response:
             payload = json.load(response)
     except (OSError, URLError, TimeoutError, ValueError):
         return None
+    return payload if isinstance(payload, dict) else None
 
-    matches = payload.get("matches", []) if isinstance(payload, dict) else []
-    matches = [
-        match for match in matches
-        if isinstance(match, dict) and match.get("status") == "live"
-    ]
 
-    def count(match: dict, field: str) -> int:
-        try:
-            return int(match.get(field) or 0)
-        except (TypeError, ValueError):
-            return 0
+def _get_live_streams() -> dict:
+    """Return available live NFL streams and a preferred Redzone/game selection."""
+    global _streams_cache
+    with _streams_cache_lock:
+        now = time.monotonic()
+        if _streams_cache and now - _streams_cache[0] < 30:
+            return _streams_cache[1]
 
-    redzone = next(
-        (
+        payload = _fetch_embedse_json(EMBEDSE_MATCHES_API)
+        matches = payload.get("matches", []) if payload else []
+        matches = [
             match for match in matches
-            if "redzone" in " ".join(
-                str(match.get(field) or "") for field in ("title", "category", "category_slug")
-            ).lower()
-            and match.get("embed_url")
-        ),
-        None,
-    )
-    selected = redzone or max(
-        (match for match in matches if match.get("embed_url")),
-        key=lambda match: (count(match, "online_streams"), count(match, "streams_count")),
-        default=None,
-    )
-    if not selected:
-        return None
+            if isinstance(match, dict) and match.get("status") == "live"
+        ]
 
-    stream_url = selected.get("embed_url")
-    if not isinstance(stream_url, str) or not stream_url.startswith("https://"):
-        return None
-    title = str(selected.get("title") or ("NFL Redzone" if redzone else "NFL Game"))
-    return {"url": stream_url, "title": title, "source": "redzone" if redzone else "game"}
+        def get_streams(match: dict) -> None:
+            match_id = match.get("id")
+            if not match_id:
+                match["available_streams"] = []
+                return
+            detail = _fetch_embedse_json(f"{EMBEDSE_API_BASE}/matches/{match_id}/streams")
+            streams = detail.get("streams", []) if detail else []
+            normalized = [
+                {
+                    "name": str(stream.get("name") or stream.get("source") or "Stream"),
+                    "url": stream.get("embed_url"),
+                }
+                for stream in streams
+                if isinstance(stream, dict)
+                and stream.get("status") == "online"
+                and isinstance(stream.get("embed_url"), str)
+                and stream["embed_url"].startswith("https://")
+            ]
+            if not normalized and isinstance(match.get("embed_url"), str) and match["embed_url"].startswith("https://"):
+                normalized.append({"name": "Default stream", "url": match["embed_url"]})
+            match["available_streams"] = normalized
+
+        # Fetch the slate concurrently and cache it to stay within the API's rate limit.
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = [pool.submit(get_streams, match) for match in matches[:24]]
+            for future in as_completed(futures):
+                try:
+                    future.result()
+                except (OSError, URLError, TimeoutError, ValueError):
+                    continue
+
+        matches = [match for match in matches if match.get("available_streams")]
+        def count(match: dict, field: str) -> int:
+            try:
+                return int(match.get(field) or 0)
+            except (TypeError, ValueError):
+                return 0
+
+        redzone = next(
+            (
+                match for match in matches
+                if "redzone" in " ".join(
+                    str(match.get(field) or "") for field in ("title", "category", "category_slug")
+                ).lower()
+            ),
+            None,
+        )
+        selected_match = redzone or max(
+            matches,
+            key=lambda match: (count(match, "online_streams"), count(match, "streams_count")),
+            default=None,
+        )
+        selected = None
+        if selected_match:
+            chosen_stream = selected_match["available_streams"][0]
+            selected = {
+                "url": chosen_stream["url"],
+                "title": str(selected_match.get("title") or "NFL Stream"),
+                "source": "redzone" if redzone else "game",
+                "match_id": selected_match.get("id"),
+            }
+
+        result = {"selected": selected, "matches": matches}
+        _streams_cache = (time.monotonic(), result)
+        return result
 
 
 class OverlayHandler(BaseHTTPRequestHandler):
@@ -111,8 +163,13 @@ class OverlayHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/stream":
-            stream = _get_live_stream()
-            body = json.dumps(stream or {}).encode("utf-8")
+            result = _get_live_streams()
+            body = json.dumps(result.get("selected") or {}).encode("utf-8")
+            self._send_bytes(200, "application/json; charset=utf-8", body)
+            return
+
+        if path == "/api/streams":
+            body = json.dumps(_get_live_streams()).encode("utf-8")
             self._send_bytes(200, "application/json; charset=utf-8", body)
             return
 

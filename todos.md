@@ -14,4 +14,4 @@
       - seems like no `:(`
 - [x] add team icons next to player names
 - [x] use streameast API to automatically get Redzone, falling back to the top NFL game if Redzone is unavailable (https://api.embedse.com/docs/)
-- [ ] use streameast API to add a stream picker to be able to change the current game (https://api.embedse.com/docs/)
+- [x] use streameast API to add a stream picker to be able to change the current game (https://api.embedse.com/docs/)

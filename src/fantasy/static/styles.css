@@ -47,7 +47,19 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .inj { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 3px; margin-left: 3px; }
 .inj-q { background: rgba(250, 204, 21, 0.2); color: #facc15; }
 .inj-o { background: rgba(248, 113, 113, 0.22); color: #f87171; }
-.controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.controls { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.stream-picker[hidden], .stream-picker-btn[hidden] { display: none; }
+.stream-picker {
+  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 10001;
+  width: min(340px, calc(100vw - 32px)); padding: 12px;
+  background: rgba(12, 15, 22, 0.96); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); text-align: left;
+}
+.stream-picker label { display: block; margin-bottom: 7px; color: #cbd5e1; font-size: 12px; font-weight: 600; }
+.stream-picker select {
+  width: 100%; padding: 8px; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px;
+  background: #111827; color: #fff; font: inherit; font-size: 12px;
+}
 .btn {
   background: rgba(255,255,255,0.12); color: #fff; border: 0; border-radius: 5px;
   padding: 5px 12px; font-size: 12px; cursor: pointer; flex-shrink: 0;

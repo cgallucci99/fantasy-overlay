@@ -28,8 +28,13 @@
       <div id="match-meta"></div>
       <div class="btn-row">
         <button class="btn" id="toggle-btn" onclick="toggleDrawer()">Lineups</button>
+        <button class="btn stream-picker-btn" id="stream-picker-btn" onclick="toggleStreamPicker()" hidden>Streams</button>
         <button class="btn" id="fs-btn" onclick="toggleFullscreen()">⛶</button>
         <button class="btn" onclick="toggleMinimize()">▼</button>
+      </div>
+      <div class="stream-picker" id="stream-picker" hidden>
+        <label for="stream-select">Choose a live stream</label>
+        <select id="stream-select"></select>
       </div>
     </div>
   </div>
