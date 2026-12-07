@@ -299,7 +299,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           const d = +(v - (prev.breakdown[k] || 0)).toFixed(2);
           if (d !== 0) diffs.push(`${formatStatName(k)} ${d > 0 ? '+' : ''}${d}`);
         }
-        showToast(shortName(p), delta, diffs.join(', '), isOpponent);
+        const name = shortName(p);
+        const reason = diffs.join(', ');
+        setTimeout(() => showToast(name, delta, reason, isOpponent), 30000);
       }
     }
     prevPlayers[teamKey] = current;
