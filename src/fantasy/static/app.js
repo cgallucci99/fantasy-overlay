@@ -24,6 +24,22 @@ function toggleDrawer() {
   btn.textContent = el.classList.contains('open') ? 'Close' : 'Lineups';
 }
 
+async function selectLiveStream() {
+  if (new URLSearchParams(window.location.search).has('url')) return;
+  try {
+    const response = await fetch('/api/stream');
+    if (!response.ok) return;
+    const stream = await response.json();
+    if (!stream.url || !stream.url.startsWith('https://')) return;
+    const iframe = document.querySelector('.video-wrap iframe');
+    if (!iframe) return;
+    iframe.src = stream.url;
+    iframe.title = stream.title || 'NFL Stream';
+  } catch (error) {
+    console.warn('Could not load a live stream; keeping the default embed.', error);
+  }
+}
+
 function teamIcon(proTeam) {
   if (!proTeam || proTeam === 'None') return '';
   const slug = encodeURIComponent(proTeam.toLowerCase());
@@ -224,6 +240,7 @@ async function refresh() {
   }
 }
 
+selectLiveStream();
 refresh();
 setInterval(refresh, 30000);
 

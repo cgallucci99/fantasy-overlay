@@ -32,7 +32,7 @@ Start the local web server (binds to `0.0.0.0:8000` so you can open it from othe
 uv run fantasy --web
 ```
 
-- **Stream source:** Uses the `<iframe>` in `embed.html` by default, or pass a stream URL directly via `?url=https://...`.
+- **Stream source:** Looks up live NFL streams from the EmbedSE API, preferring Redzone and otherwise choosing the game with the most online streams. If the API has no suitable result or is unavailable, it uses the `<iframe>` in `embed.html`. You can also pass a stream URL directly via `?url=https://...`.
 - **Bottom ticker:** Shows both teams' scores, lead/trail status, scrolling starter strips, and injury badges (`Q`, `D`, `O`, `IR`).
   - **Light blue:** Game in progress
   - **Light green:** Finished, at or above pre-game projection
