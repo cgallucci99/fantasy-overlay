@@ -6,6 +6,21 @@ function toggleFullscreen() {
   }
 }
 
+function setTickerPosition(position) {
+  const atTop = position === 'top';
+  document.getElementById('ticker').classList.toggle('at-top', atTop);
+  document.getElementById('restore-btn').classList.toggle('at-top', atTop);
+  document.getElementById('drawer').classList.toggle('at-top', atTop);
+  const button = document.getElementById('position-btn');
+  button.textContent = atTop ? '↓ Bottom' : '↑ Top';
+  button.title = atTop ? 'Move ticker to bottom' : 'Move ticker to top';
+  try { localStorage.setItem('ticker-position', atTop ? 'top' : 'bottom'); } catch (_) {}
+}
+
+function toggleTickerPosition() {
+  setTickerPosition(document.getElementById('ticker').classList.contains('at-top') ? 'bottom' : 'top');
+}
+
 function toggleMinimize() {
   const ticker = document.getElementById('ticker');
   const restore = document.getElementById('restore-btn');
@@ -23,6 +38,9 @@ function toggleDrawer() {
   el.classList.toggle('open');
   btn.textContent = el.classList.contains('open') ? 'Close' : 'Lineups';
 }
+
+try { setTickerPosition(localStorage.getItem('ticker-position') || 'bottom'); }
+catch (_) { setTickerPosition('bottom'); }
 
 function toggleStreamPicker() {
   const picker = document.getElementById('stream-picker');
