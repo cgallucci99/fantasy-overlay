@@ -1,5 +1,7 @@
 import html
 import json
+import logging
+from urllib.error import HTTPError
 import socket
 import threading
 import time
@@ -13,6 +15,7 @@ from urllib.parse import parse_qs, urlparse
 from fantasy import get_matchup_data
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+logger = logging.getLogger(__name__)
 
 EMBED_FALLBACK = '<iframe src="https://embedse.com/m/RxSyJYBU" title="NFL Redzone" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin" scrolling="no" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;"></iframe>'
 EMBEDSE_MATCHES_API = "https://api.embedse.com/v1/matches?status=live&sport=american-football&embeddable=1"
@@ -44,13 +47,44 @@ def _parse_optional_int(params: dict[str, list[str]], *keys: str) -> int | None:
 
 
 def _fetch_embedse_json(url: str) -> dict | None:
-    request = Request(url, headers={"Accept": "application/json"})
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": (
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Referer": "https://embedse.com/",
+        },
+    )
     try:
         with urlopen(request, timeout=5) as response:
+            status = response.status
             payload = json.load(response)
-    except (OSError, URLError, TimeoutError, ValueError):
+    except HTTPError as exc:
+        try:
+            body = exc.read(1000).decode("utf-8", "replace")
+        except OSError:
+            body = "<could not read error response body>"
+        body = " ".join(body.split())
+        logger.warning(
+            "EmbedSE request failed for %s: HTTP %s; response body: %s",
+            url, exc.code, body or "<empty>",
+        )
         return None
-    return payload if isinstance(payload, dict) else None
+    except Exception as exc:
+        logger.warning("EmbedSE request failed for %s: %s: %s", url, type(exc).__name__, exc)
+        return None
+    if not isinstance(payload, dict):
+        logger.warning(
+            "EmbedSE returned non-object JSON for %s (HTTP %s, type=%s)",
+            url, status, type(payload).__name__,
+        )
+        return None
+    if payload.get("ok") is False:
+        logger.warning("EmbedSE reported ok=false for %s: %s", url, payload.get("error") or payload.get("message") or "no error detail")
+    return payload
 
 
 def _get_live_streams() -> dict:
@@ -62,11 +96,30 @@ def _get_live_streams() -> dict:
             return _streams_cache[1]
 
         payload = _fetch_embedse_json(EMBEDSE_MATCHES_API)
-        matches = payload.get("matches", []) if payload else []
+        if payload is None:
+            logger.warning("EmbedSE live-match lookup failed; returning no live streams")
+            matches = []
+        else:
+            matches = payload.get("matches", [])
+            if not isinstance(matches, list):
+                logger.warning(
+                    "Unexpected EmbedSE matches payload: expected list, got %s (keys=%s)",
+                    type(matches).__name__, sorted(payload.keys()),
+                )
+                matches = []
+            elif not matches:
+                logger.info(
+                    "EmbedSE returned no matches (ok=%r, count=%r)",
+                    payload.get("ok"), payload.get("count"),
+                )
+        invalid_matches = sum(not isinstance(match, dict) for match in matches)
+        if invalid_matches:
+            logger.warning("Ignoring %d non-object entries in EmbedSE matches", invalid_matches)
         matches = [
             match for match in matches
             if isinstance(match, dict) and match.get("status") == "live"
         ]
+        logger.info("EmbedSE live-match lookup found %d live matches", len(matches))
 
         def get_streams(match: dict) -> None:
             match_id = match.get("id")
@@ -74,7 +127,17 @@ def _get_live_streams() -> dict:
                 match["available_streams"] = []
                 return
             detail = _fetch_embedse_json(f"{EMBEDSE_API_BASE}/matches/{match_id}/streams")
-            streams = detail.get("streams", []) if detail else []
+            if detail is None:
+                logger.warning("No stream detail payload for EmbedSE match %s", match_id)
+                streams = []
+            else:
+                streams = detail.get("streams", [])
+                if not isinstance(streams, list):
+                    logger.warning(
+                        "Unexpected streams payload for EmbedSE match %s: expected list, got %s (keys=%s)",
+                        match_id, type(streams).__name__, sorted(detail.keys()),
+                    )
+                    streams = []
             normalized = [
                 {
                     "name": str(stream.get("name") or stream.get("source") or "Stream"),
@@ -88,6 +151,14 @@ def _get_live_streams() -> dict:
             ]
             if not normalized and isinstance(match.get("embed_url"), str) and match["embed_url"].startswith("https://"):
                 normalized.append({"name": "Default stream", "url": match["embed_url"]})
+            if not normalized:
+                logger.warning(
+                    "No usable streams for EmbedSE match %s (title=%r, match_embed_url=%s, detail_count=%r)",
+                    match_id, match.get("title"), bool(match.get("embed_url")),
+                    detail.get("count") if detail else None,
+                )
+            else:
+                logger.info("Found %d usable streams for EmbedSE match %s", len(normalized), match_id)
             match["available_streams"] = normalized
 
         # Fetch the slate concurrently and cache it to stay within the API's rate limit.
@@ -131,6 +202,10 @@ def _get_live_streams() -> dict:
             }
 
         result = {"selected": selected, "matches": matches}
+        logger.info(
+            "EmbedSE stream lookup complete: %d selectable matches; selected=%r",
+            len(matches), selected.get("title") if selected else None,
+        )
         _streams_cache = (time.monotonic(), result)
         return result
 
